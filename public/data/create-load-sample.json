@@ -1,0 +1,17 @@
+{
+  "customer_id": 62080,
+  "src": "PLYMOUTH|MN",
+  "dest": "VONORE|TN",
+  "pickup_time": "2026-08-21T18:00:00Z",
+  "delivery_time": "2026-08-22T18:00:00Z",
+  "weight": 38910,
+  "price": 2495,
+  "equipment_group": "DRY_VAN",
+  "pickup_facility_id": "AMERILAB TECHNOLOGIES INC|55447",
+  "delivery_facility_id": "HALEON USA VONORE|37885",
+  "tender_accepted_utc": "2026-08-19T17:47:35Z",
+  "stop_count": 2,
+  "load_method": "TL",
+  "as_of_ts": "2026-08-19T17:47:38Z",
+  "mode": "live"
+}

@@ -1,0 +1,353 @@
+{
+  "specVersion": "1.0.0",
+  "purpose": "Handoff contract for the future email/thread endpoint so it lines up with the current MODE Agentic Freight UI without changing the existing flow.",
+  "derivedFrom": {
+    "customerActions": "src/domain/actions.js",
+    "carrierActions": "src/domain/actions.js",
+    "uiContracts": "src/dao/contracts.js",
+    "messageTemplates": "public/data/templates.json"
+  },
+  "highLevelFlow": [
+    {
+      "step": 1,
+      "actor": "dispatcher_ui",
+      "action": "Send customer confirmation email to Haleon",
+      "uiTrigger": "Send email to Haleon"
+    },
+    {
+      "step": 2,
+      "actor": "email_service",
+      "action": "Receive customer reply and normalize it for the UI",
+      "possibleOutcomes": [
+        "confirmed",
+        "declined",
+        "still_confirming"
+      ]
+    },
+    {
+      "step": 3,
+      "actor": "dispatcher_ui",
+      "action": "When customer is confirmed, send the first carrier offer",
+      "uiTrigger": "Send email to carrier"
+    },
+    {
+      "step": 4,
+      "actor": "email_service",
+      "action": "Receive carrier reply and normalize it for the UI",
+      "possibleOutcomes": [
+        "accepted",
+        "declined",
+        "countered"
+      ]
+    },
+    {
+      "step": 5,
+      "actor": "dispatcher_ui",
+      "action": "Depending on the normalized carrier outcome, continue with accept, move to next carrier, revise, or counter back",
+      "uiTrigger": "Existing carrier-offer buttons already present in the UI"
+    }
+  ],
+  "currentUiStateEnums": {
+    "customerConfirmStatus": [
+      "not_sent",
+      "waiting",
+      "confirmed",
+      "declined",
+      "follow_up"
+    ],
+    "carrierStatus": [
+      "waiting",
+      "draft",
+      "out",
+      "counter",
+      "declined",
+      "silent",
+      "skipped",
+      "accepted"
+    ],
+    "carrierDraftKind": [
+      "offer",
+      "revised",
+      "counter"
+    ]
+  },
+  "uiOutboundRequests": [
+    {
+      "messageType": "customer_confirmation_email",
+      "triggeredBy": "Send email to Haleon",
+      "uiRequestShape": {
+        "loadId": "7731402",
+        "threadRole": "customer_confirmation",
+        "recipient": {
+          "company": "Haleon",
+          "contactName": "Maria",
+          "email": "haleon-contact@example.com"
+        },
+        "message": {
+          "subject": "Please confirm load 7731402",
+          "body": "Hi Maria, We can cover 7731402: Richmond VA to Charlotte NC, pickup Thu 7:00 am, delivery Thu 3:00 pm, at $1,180 plus fuel. Please confirm you would like us to go ahead. Once you do, I will start offering the load to carriers. Thanks, Dennis"
+        },
+        "context": {
+          "lane": "Richmond VA → Charlotte NC",
+          "pickup": "Thu 7:00 am",
+          "delivery": "Thu 3:00 pm",
+          "customerRate": 1180,
+          "dispatcherName": "Dennis"
+        }
+      },
+      "uiStateImmediatelyAfterSend": {
+        "customerConfirm.status": "waiting",
+        "customerConfirm.sentAt": "timestamp",
+        "customerConfirm.skipMinutes": 0
+      }
+    },
+    {
+      "messageType": "customer_reminder_email",
+      "triggeredBy": "Send reminder to Haleon",
+      "uiRequestShape": {
+        "loadId": "7731402",
+        "threadRole": "customer_confirmation",
+        "recipient": {
+          "company": "Haleon",
+          "contactName": "Maria",
+          "email": "haleon-contact@example.com"
+        },
+        "message": {
+          "subject": "Reminder: please confirm load 7731402",
+          "body": "Hi Maria, A quick follow-up on 7731402. Please confirm whether you would like us to go ahead at $1,180 plus fuel, so I can start offering it to carriers. Thanks, Dennis"
+        }
+      },
+      "uiStateImmediatelyAfterSend": {
+        "customerConfirm.status": "waiting",
+        "customerConfirm.sentAt": "timestamp",
+        "customerConfirm.reminders": "increment_by_1",
+        "customerConfirm.skipMinutes": 0
+      }
+    },
+    {
+      "messageType": "carrier_offer_email",
+      "triggeredBy": "Send email to first/next carrier",
+      "uiRequestShape": {
+        "loadId": "7731402",
+        "threadRole": "carrier_offer",
+        "carrierSequence": 1,
+        "carrier": {
+          "name": "Blue Ridge Freight",
+          "contactName": "Tom",
+          "channel": "Email",
+          "email": "carrier-contact@example.com"
+        },
+        "message": {
+          "subject": "MODE load offer 7731402",
+          "body": "Hi Tom, Dennis at MODE. Thu 7:00 am, Richmond VA → Charlotte NC, 53' dry van. $1,050 all in. Can you cover it?"
+        },
+        "pricingContext": {
+          "price": 1050,
+          "freezeHours": 2,
+          "draftKind": "offer"
+        }
+      },
+      "uiStateImmediatelyAfterSend": {
+        "carrier.status": "out",
+        "carrier.offeredAt": "timestamp",
+        "carrier.skipMinutes": 0
+      }
+    },
+    {
+      "messageType": "carrier_revised_offer_email",
+      "triggeredBy": "Draft revised offer and then send",
+      "uiRequestShape": {
+        "loadId": "7731402",
+        "threadRole": "carrier_offer",
+        "carrierSequence": 1,
+        "carrier": {
+          "name": "Blue Ridge Freight",
+          "contactName": "Tom",
+          "channel": "Email",
+          "email": "carrier-contact@example.com"
+        },
+        "message": {
+          "subject": "Updated MODE load offer 7731402",
+          "body": "Hi Tom, update from MODE Global: we can improve our offer to $1,070 all in. Can you cover it?"
+        },
+        "pricingContext": {
+          "price": 1070,
+          "freezeHours": 2,
+          "draftKind": "revised"
+        }
+      },
+      "uiStateImmediatelyAfterSend": {
+        "carrier.status": "out",
+        "carrier.offeredAt": "timestamp",
+        "carrier.skipMinutes": 0
+      }
+    },
+    {
+      "messageType": "carrier_counter_offer_email",
+      "triggeredBy": "Draft counter and then send",
+      "uiRequestShape": {
+        "loadId": "7731402",
+        "threadRole": "carrier_offer",
+        "carrierSequence": 1,
+        "carrier": {
+          "name": "Blue Ridge Freight",
+          "contactName": "Tom",
+          "channel": "Email",
+          "email": "carrier-contact@example.com"
+        },
+        "message": {
+          "subject": "MODE counter offer for load 7731402",
+          "body": "Hi Tom, thanks for coming back at $1,100. MODE Global can do $1,090 all in. Can you cover it?"
+        },
+        "pricingContext": {
+          "price": 1090,
+          "draftKind": "counter",
+          "carrierCounterValue": 1100
+        }
+      },
+      "uiStateImmediatelyAfterSend": {
+        "carrier.status": "out",
+        "carrier.offeredAt": "timestamp",
+        "carrier.skipMinutes": 0
+      }
+    },
+    {
+      "messageType": "accept_carrier_counter_email",
+      "triggeredBy": "Accept at $counterValue",
+      "uiRequestShape": {
+        "loadId": "7731402",
+        "threadRole": "carrier_offer",
+        "carrierSequence": 1,
+        "carrier": {
+          "name": "Blue Ridge Freight",
+          "contactName": "Tom",
+          "channel": "Email",
+          "email": "carrier-contact@example.com"
+        },
+        "message": {
+          "subject": "Accepted: load 7731402",
+          "body": "Hi Tom, $1,100 works. Booked: rate confirmation to follow. Please send driver name, cell, tractor VIN and trailer number by 4 pm."
+        }
+      },
+      "uiStateImmediatelyAfterSend": {
+        "carrier.status": "accepted",
+        "carrier.price": "carrier.counterValue",
+        "approvals[2]": true
+      }
+    }
+  ],
+  "emailServiceInboundEvents": [
+    {
+      "eventType": "customer_reply_received",
+      "requiredFields": {
+        "loadId": "string",
+        "threadRole": "customer_confirmation",
+        "threadId": "string",
+        "messageId": "string",
+        "receivedAt": "iso_timestamp",
+        "from": {
+          "email": "string",
+          "name": "string_or_null"
+        },
+        "subject": "string",
+        "bodyText": "string",
+        "normalizedOutcome": "confirmed | declined | still_confirming | needs_human_review"
+      },
+      "uiExpectedOutcomeMapping": {
+        "confirmed": {
+          "customerConfirm.status": "confirmed",
+          "opensFirstCarrierDraft": true
+        },
+        "declined": {
+          "customerConfirm.status": "declined",
+          "carrierContactStarts": false
+        },
+        "still_confirming": {
+          "customerConfirm.status": "waiting",
+          "customerConfirm.sentAt": "set_to_receivedAt_or_now",
+          "replyWindowRestarts": true
+        },
+        "needs_human_review": {
+          "recommendedUiHandling": "Treat like follow-up required or leave waiting until a dispatcher reviews the email manually"
+        }
+      }
+    },
+    {
+      "eventType": "carrier_reply_received",
+      "requiredFields": {
+        "loadId": "string",
+        "threadRole": "carrier_offer",
+        "threadId": "string",
+        "messageId": "string",
+        "receivedAt": "iso_timestamp",
+        "from": {
+          "email": "string",
+          "name": "string_or_null"
+        },
+        "carrierName": "string",
+        "subject": "string",
+        "bodyText": "string",
+        "normalizedOutcome": "accepted | declined | countered | needs_human_review",
+        "counterAmount": "number_or_null"
+      },
+      "uiExpectedOutcomeMapping": {
+        "accepted": {
+          "carrier.status": "accepted",
+          "carrier.price": "keep_current_offer_price",
+          "approvals[2]": true
+        },
+        "declined": {
+          "carrier.status": "declined",
+          "openNextCarrierDraft": true
+        },
+        "countered": {
+          "carrier.status": "counter",
+          "carrier.counterValue": "counterAmount",
+          "carrier.replyText": "",
+          "carrier.ourCounter": 0
+        },
+        "needs_human_review": {
+          "recommendedUiHandling": "Leave current offer state unchanged and surface the email to a dispatcher for manual interpretation"
+        }
+      }
+    }
+  ],
+  "noReplyHandling": {
+    "customerNoReply": {
+      "currentUiBehavior": "Not driven by an inbound email. The UI already uses a reply window timer and reminder/follow-up actions.",
+      "serviceExpectation": "No special inbound event is required for silence unless the team wants an explicit timeout event later."
+    },
+    "carrierNoReply": {
+      "currentUiBehavior": "Not driven by an inbound email. The UI already uses the freeze timer and treats expiry as silent/no reply.",
+      "serviceExpectation": "No special inbound event is required for silence unless the team wants an explicit timeout event later."
+    }
+  },
+  "recommendedNormalizedJsonFromEmailService": {
+    "loadId": "7731402",
+    "threadRole": "customer_confirmation_or_carrier_offer",
+    "threadId": "email-thread-123",
+    "messageId": "email-message-456",
+    "receivedAt": "2026-12-28T09:30:00Z",
+    "from": {
+      "email": "sender@example.com",
+      "name": "Sender Name"
+    },
+    "subject": "Re: MODE load 7731402",
+    "bodyText": "raw email text here",
+    "normalizedOutcome": "confirmed",
+    "counterAmount": null,
+    "confidence": 0.96,
+    "needsHumanReview": false
+  },
+  "integrationNotes": [
+    "The current UI does not parse raw email threads itself. It works best if the new endpoint returns a normalized outcome plus the raw thread metadata.",
+    "For customer replies, the UI only has three real reply outcomes today: confirmed, declined, still_confirming. Anything else should be normalized to needs_human_review.",
+    "For carrier replies, the UI only has three real reply outcomes today: accepted, declined, countered. Silence is handled by the timer, not by inbound mail.",
+    "If the carrier counters, the endpoint should return the parsed counter amount because the current UI logic needs a numeric value.",
+    "The UI already supports edited outbound text before send. The endpoint should accept the final text the dispatcher sees in the UI rather than rebuilding it differently server-side.",
+    "Skipping a carrier and moving to the next carrier is a UI action, not an email reply outcome.",
+    "If the customer confirms, the UI opens the first carrier draft. If the customer declines, no carrier is contacted.",
+    "If a carrier declines, the UI opens the next recommended carrier draft in sequence.",
+    "If a carrier accepts or a counter is accepted, Gate 3 is approved and the load is treated as covered."
+  ]
+}

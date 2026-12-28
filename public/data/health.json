@@ -1,0 +1,37 @@
+{
+  "_comment": "Illustrative numbers for the Health view. Served by GET /health. Raw values only: percentages and totals are worked out on screen.",
+  "illustrative": true,
+  "periodLabel": "four sample weeks",
+  "customerName": "Haleon",
+  "loadHealth": {
+    "loads": 320,
+    "revenue": 412800,
+    "carrierCost": 372800,
+    "minMarginPct": 5
+  },
+  "service": [
+    { "key": "tenderReply", "label": "Tender reply within 90 minutes", "valuePct": 91.3, "targetPct": 95 },
+    { "key": "onTimePickup", "label": "On-time pickup", "valuePct": 96.1, "targetPct": 95 },
+    { "key": "onTimeDelivery", "label": "On-time delivery", "valuePct": 95.4, "targetPct": 95 }
+  ],
+  "routes": [
+    { "route": "Mid-Atlantic to Southeast", "loads": 96, "contractPct": 88, "avgCarrierCost": 1260, "marginPct": 10.4 },
+    { "route": "Northeast to Midwest", "loads": 74, "contractPct": 79, "avgCarrierCost": 1410, "marginPct": 9.1 },
+    { "route": "Southeast to Florida", "loads": 58, "contractPct": 71, "avgCarrierCost": 1020, "marginPct": 8.2 },
+    { "route": "Midwest to Southeast", "loads": 52, "contractPct": 90, "avgCarrierCost": 1180, "marginPct": 10.9 },
+    { "route": "Mid-Atlantic to Midwest", "loads": 40, "contractPct": 85, "avgCarrierCost": 1330, "marginPct": 9.5 }
+  ],
+  "decisions": { "total": 320, "approvedAsDrafted": 218, "approvedAfterEdit": 77, "rejected": 25 },
+  "paths": [
+    { "gate": "Order intake", "happyPct": 71, "deviationPct": 22, "exceptionPct": 7 },
+    { "gate": "Pricing", "happyPct": 46, "deviationPct": 24, "exceptionPct": 30 },
+    { "gate": "Carrier offers", "happyPct": 62, "deviationPct": 28, "exceptionPct": 10 }
+  ],
+  "changeReasons": [
+    { "label": "Carrier relationship: dispatcher prefers another carrier", "pct": 31 },
+    { "label": "Price changed by the approver", "pct": 26 },
+    { "label": "Customer asked by phone", "pct": 17 },
+    { "label": "Email wording edited", "pct": 15 },
+    { "label": "Other", "pct": 11 }
+  ]
+}

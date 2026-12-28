@@ -1,0 +1,8 @@
+{
+  "_comment": "Sample Coverage-agent output used when a load is created from an input payload. counterFactor x the customer price = what this carrier would counter at. Served by GET /loads/:id/carrier-recommendations (or by the create-load call).",
+  "carriers": [
+    { "name": "Blue Ridge Freight", "channel": "Email", "contact": "Tom", "counterFactor": 0.88, "note": "Sample carrier: the real list comes from the Coverage agent" },
+    { "name": "Piedmont Carriers", "channel": "Email", "contact": "Pat", "counterFactor": 0.9, "note": "Sample carrier" },
+    { "name": "Atlantic Haul", "channel": "Email", "contact": "Sam", "counterFactor": 0.93, "note": "Sample carrier" }
+  ]
+}

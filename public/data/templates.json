@@ -1,0 +1,18 @@
+{
+  "_comment": "Draft message wording. {placeholders} are filled by the app. Served by GET /templates. A dispatcher can still edit every draft before it is sent.",
+  "customerConfirmEmail": "Hi {customerContact},\nWe can cover {loadId}: {lane}, pickup {pickup}, delivery {delivery}, at {rate} plus fuel. Please confirm you would like us to go ahead. Once you do, I will start offering the load to carriers.\nThanks, {dispatcher}",
+  "customerReminder": "Hi {customerContact},\nA quick follow-up on {loadId}. Please confirm whether you would like us to go ahead at {rate} plus fuel, so I can start offering it to carriers.\nThanks, {dispatcher}",
+  "carrierOffer": {
+    "Email": "Hi {contact}, {dispatcher} at MODE. {pickup}, {lane}, {trailer}. {price} all in. Can you cover it?",
+    "Call": "Call script for {contact} at {carrier}: {pickup}, {lane}, {trailer}. Offer {price} all in. The answer is logged."
+  },
+  "carrierRevised": {
+    "Email": "Hi {contact}, update from MODE Global: we can improve our offer to {price} all in. Can you cover it?",
+    "Call": "Call script for {contact} at {carrier}: update from MODE Global. We can improve our offer to {price} all in. The answer is logged."
+  },
+  "carrierCounter": {
+    "Email": "Hi {contact}, thanks for coming back at {counter}. MODE Global can do {price} all in. Can you cover it?",
+    "Call": "Call script for {contact} at {carrier}: thanks for coming back at {counter}. MODE Global can do {price} all in. The answer is logged."
+  },
+  "counterAccepted": "Hi {contact}, {counter} works. Booked: rate confirmation to follow. Please send driver name, cell, tractor VIN and trailer number by 4 pm."
+}

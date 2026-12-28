@@ -1,0 +1,42 @@
+{
+  "_comment": "Business settings and lookup tables. Served by GET /rules. Change a value here (or in the real service) and the screens follow; nothing below is hard-coded in the UI.",
+  "customers": {
+    "62080": { "name": "Haleon", "contact": "Maria" }
+  },
+  "dispatcher": { "name": "Dennis" },
+  "gates": ["Order intake", "Pricing", "Carrier offers"],
+  "approvers": {
+    "intake": "Dispatcher",
+    "pricingContract": "Dispatcher",
+    "pricingSpot": "Sales",
+    "pricingOverWalkAway": "Pricing lead",
+    "pricingConvertedToSpot": "Sales and Haleon",
+    "carrierOffers": "Dispatcher"
+  },
+  "pricing": {
+    "defaultMinMarginPct": 5,
+    "spotMarkupPct": 10,
+    "roundTo": 10,
+    "openingOfferFactor": 0.89,
+    "marketRateFactor": 0.93,
+    "counterStepDown": 20,
+    "revisedOfferStep": 20
+  },
+  "timers": {
+    "customerReplyWindowHours": 2,
+    "carrierFreezeHours": 2,
+    "extendWaitHours": 1,
+    "fastForwardMinutes": 30
+  },
+  "limits": {
+    "dryVanMaxWeightLb": 45000,
+    "minStopCount": 2
+  },
+  "equipment": {
+    "DRY_VAN": "53' dry van",
+    "REEFER": "53' reefer",
+    "FLATBED": "48' flatbed"
+  },
+  "loadMethods": ["TL"],
+  "modes": ["live", "replay"]
+}

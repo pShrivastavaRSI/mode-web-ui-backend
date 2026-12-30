@@ -6,13 +6,16 @@ export const roundTo = (x, step) => Math.round(x / step) * step;
 export const ceilTo = (x, step) => Math.ceil(x / step) * step;
 
 /** Highest carrier price we would pay: customer rate less the minimum margin. */
-export const walkAway = (L) => Math.round(L.rate * (1 - L.minMarginPct / 100));
+export const walkAway = (L) => (Number.isFinite(L?.rate) ? Math.round(L.rate * (1 - L.minMarginPct / 100)) : null);
 
-export const marginPct = (rate, cost) => ((rate - cost) / rate) * 100;
+export const marginPct = (rate, cost) =>
+  (Number.isFinite(rate) && rate !== 0 && Number.isFinite(cost) ? ((rate - cost) / rate) * 100 : null);
 
 /** Spot rate proposed from the market rate plus the Sales markup. */
 export const spotFromMarket = (L, rules) =>
-  roundTo(L.marketRate * (1 + rules.pricing.spotMarkupPct / 100), rules.pricing.roundTo);
+  (Number.isFinite(L?.marketRate)
+    ? roundTo(L.marketRate * (1 + rules.pricing.spotMarkupPct / 100), rules.pricing.roundTo)
+    : null);
 
 /** Customer rate needed so that paying `carrierPrice` still leaves the minimum margin. */
 export const spotFromCarrier = (carrierPrice, minMarginPct, rules) =>
@@ -45,8 +48,11 @@ export function nextOffer(L, i) {
     L.exhausted = true;
     return;
   }
+  const wa = walkAway(L);
+  const open = Number.isFinite(L.openingOffer) ? L.openingOffer : null;
   L.carriers[j].status = 'draft';
-  L.carriers[j].price = Math.min(L.openingOffer, walkAway(L));
+  L.carriers[j].price = Math.min(...[open, wa].filter((v) => Number.isFinite(v)));
+  if (!Number.isFinite(L.carriers[j].price)) L.carriers[j].price = open ?? wa ?? 0;
 }
 
 export const gateIndexOf = (L) => (L.approvals[2] ? 3 : L.approvals[1] ? 2 : L.approvals[0] ? 1 : 0);

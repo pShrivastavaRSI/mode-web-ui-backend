@@ -15,10 +15,10 @@ export function statusRow(L, rules, selectedId) {
   else { where = `At Gate ${gi + 1}: ${rules.gates[gi]}`; tone = 'info'; }
   return {
     id: L.id, gate: gi, covered, needsPerson, tnxPosted: L.tnxPosted, lane: L.lane,
-    rateLabel: L.convertedToSpot ? 'Contract → Spot' : L.rateType, spotLike,
+    rateLabel: L.convertedToSpot ? 'Contract → Spot' : (L.rateType || 'Unknown'), spotLike,
     rate: money(L.rate), where, tone,
     coveredBy: accepted ? `${accepted.name} at ${money(accepted.price)}` : L.tnxPosted ? 'No carrier assigned' : 'Not yet',
-    margin: accepted ? pct1(marginPct(L.rate, accepted.price)) : '-',
+    margin: accepted ? pct1(marginPct(L.rate, accepted.price)) : '—',
     openLabel: L.id === selectedId ? 'Continue' : 'Open',
   };
 }

@@ -21,14 +21,15 @@ export function buildJourneyView(L, g, ctx) {
   const names = rules.gates;
   const cust = L.customer.name;
   const wa = walkAway(L);
+  const rateTypeLabel = L.rateType || 'Unknown';
   const ai = activeIndex(L);
   const a = ai >= 0 ? L.carriers[ai] : null;
   const locked = L.approvals[2];
-  const over = L.openingOffer > wa;
+  const over = Number.isFinite(L.openingOffer) && Number.isFinite(wa) ? L.openingOffer > wa : false;
   const gLocked = g > 0 && !L.approvals[g - 1];
   const anyMissed = L.carriers.some((c) => ['declined', 'silent', 'skipped'].includes(c.status));
   const cc = L.customerConfirm;
-  const high = !!(a && a.status === 'counter' && a.counterValue > wa);
+  const high = !!(a && a.status === 'counter' && Number.isFinite(wa) && a.counterValue > wa);
 
   // ---------- what the agent found, path and approver ----------
   let path; let approver; let rows = [];
@@ -59,7 +60,8 @@ export function buildJourneyView(L, g, ctx) {
       rows.push(['pass', `Contract rate found: ${money(L.rate)} plus fuel`, `From the ${cust} rate card`]);
     }
     rows.push(['info', `Walk-away price ${money(wa)}`, `Customer rate less the ${L.minMarginPct}% minimum margin`]);
-    if (over) rows.push(['flag', `Opening offer ${money(L.openingOffer)} is above the walk-away price`, 'Lower the offer or change the rate']);
+    if (!Number.isFinite(L.openingOffer)) rows.push(['info', 'Opening offer not available yet (Pricing agent)', 'No carrier offer can be compared until Pricing returns an opening offer']);
+    else if (over) rows.push(['flag', `Opening offer ${money(L.openingOffer)} is above the walk-away price`, 'Lower the offer or change the rate']);
     else rows.push(['pass', `Opening offer ${money(L.openingOffer)} is within the walk-away price`, 'Margin ' + pct1(marginPct(L.rate, L.openingOffer))]);
     rows.push(['info', `Nothing is sent to ${cust} yet`, `The email to ${cust} is drafted in Gate 3, after this is approved`]);
   } else {
@@ -71,7 +73,7 @@ export function buildJourneyView(L, g, ctx) {
     else path = ['happy', 'Carrier accepts within the walk-away price'];
     approver = rules.approvers.carrierOffers;
     rows = [
-      ['pass', 'Pricing approved', `Customer rate ${money(L.rate)} (${L.convertedToSpot ? 'spot, changed from contract' : L.rateType}), walk-away ${money(wa)}`],
+      ['pass', 'Pricing approved', `Customer rate ${money(L.rate)} (${L.convertedToSpot ? 'spot, changed from contract' : rateTypeLabel}), walk-away ${money(wa)}`],
       ['info', 'One offer at a time', `The next carrier opens when this one replies or the freeze of ${L.freezeHours} h ends`],
     ];
     if (anyMissed) {
@@ -140,7 +142,8 @@ export function buildJourneyView(L, g, ctx) {
   const ladderNote = (live
     ? `One offer at a time. The next carrier opens when this one replies, or when the freeze period of ${L.freezeHours} h ends.`
     : `These are the carriers the agent recommends for this lane, in order. Reorder them if you prefer. Offers start one at a time, only after ${cust} confirms.`)
-    + (L.reordered ? ' The dispatcher changed the recommended order.' : '');
+    + (L.reordered ? ' The dispatcher changed the recommended order.' : '')
+    + (!L.carriers.length ? ' Carrier list comes from the Coverage agent (not connected yet).' : '');
 
   const tmplFor = (kind) => {
     const t = templates[kind];
@@ -150,7 +153,7 @@ export function buildJourneyView(L, g, ctx) {
   const offerText = a
     ? (a.messageText || fill(tmplFor(a.draftKind === 'revised' ? 'carrierRevised' : a.draftKind === 'counter' ? 'carrierCounter' : 'carrierOffer'), carrierVars))
     : '';
-  const offerOver = !!(a && a.price > wa);
+  const offerOver = !!(a && Number.isFinite(wa) && a.price > wa);
   const verb = a ? (a.channel === 'Call' ? 'Call ' + a.name : 'Send email to ' + a.name) : '';
   const draft = a ? {
     title: a.draftKind === 'revised' ? `Next action: revised offer to ${a.name}` : a.draftKind === 'counter' ? `Next action: MODE Global counter offer to ${a.name}` : `Next action: offer to ${a.name}`,
@@ -164,8 +167,8 @@ export function buildJourneyView(L, g, ctx) {
   const carEl = a && a.status === 'out' ? elapsedMinutes(a.offeredAt, a.skipMinutes, now) : 0;
   const carLeft = freezeMin - carEl;
   const rv = a ? (a.revisedPrice || a.price + rules.pricing.revisedOfferStep) : 0;
-  const mc = a ? (a.ourCounter || wa) : 0;
-  const mcOver = mc > wa;
+  const mc = a ? (a.ourCounter || wa || 0) : 0;
+  const mcOver = Number.isFinite(wa) && mc > wa;
   const mcMargin = pct1(marginPct(L.rate, mc));
   const out = a ? {
     clock: carLeft <= 0 ? 'Freeze ended: next carrier opening' : `Time left before the next carrier opens: ${duration(carLeft)} (freeze ${L.freezeHours} h)`,
@@ -173,8 +176,8 @@ export function buildJourneyView(L, g, ctx) {
     priceText: money(a.price),
     counterText: money(a.counterBase - rules.pricing.counterStepDown * a.rounds),
     revised: {
-      value: rv, text: money(rv), tone: rv > wa ? 'bad' : 'muted',
-      note: rv > wa
+      value: rv, text: money(rv), tone: Number.isFinite(wa) && rv > wa ? 'bad' : 'muted',
+      note: Number.isFinite(wa) && rv > wa
         ? `Above the walk-away price ${money(wa)}: margin would be ${pct1(marginPct(L.rate, rv))}, below the ${L.minMarginPct}% minimum. Needs the pricing lead.`
         : `Replaces the open offer of ${money(a.price)}. Within the walk-away price. Margin ${pct1(marginPct(L.rate, rv))}.`,
     },
@@ -226,6 +229,7 @@ export function buildJourneyView(L, g, ctx) {
       contractOff: !L.contractRate || locked, spotOff: locked,
       note: !L.contractRate ? 'No contract rate on file for this lane' : L.convertedToSpot ? 'Changed from contract after a carrier counter' : '',
     },
+    rateTypeLabel,
     marginAtOpening: pct1(marginPct(L.rate, L.openingOffer)),
     customer, carrier,
   };

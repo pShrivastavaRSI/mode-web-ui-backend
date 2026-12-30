@@ -6,6 +6,7 @@ import { validateLoadInput, buildLoadFromInput, normalizeInput } from '../src/do
 import { statusRow, statusSummary } from '../src/domain/status.js';
 import { walkAway, clone, activeIndex } from '../src/domain/loads.js';
 import { deriveHealth } from '../src/domain/health.js';
+import { money, pct1 } from '../src/domain/format.js';
 import { readJson, loadAll } from './helpers.mjs';
 
 const NOW = Date.parse('2026-12-22T10:00:00Z');
@@ -19,6 +20,19 @@ const toGate3Confirmed = (L, ctx) => { A.approveGate(L, 0); A.approveGate(L, 1);
 test('walk-away is rate less minimum margin', async () => {
   const { L } = await setup();
   assert.equal(walkAway(L), 1121); // 1180 * 0.95
+});
+
+test('format helpers show an em dash for null-like numeric values', () => {
+  assert.equal(money(null), '—');
+  assert.equal(money(undefined), '—');
+  assert.equal(pct1(null), '—');
+  assert.equal(pct1(Number.NaN), '—');
+});
+
+test('walk-away is null when the rate is missing', async () => {
+  const { L } = await setup();
+  L.rate = null;
+  assert.equal(walkAway(L), null);
 });
 
 test('contract load, happy path to covered', async () => {
@@ -228,4 +242,22 @@ test('health figures match the sample screen', async () => {
   assert.deepEqual(h.decisions.map((x) => x.v), ['68%', '24%', '8%']);
   assert.deepEqual(h.routes.map((r) => r.below), [false, true, true, false, true]);
   assert.equal(h.service[0].tone, 'bad');
+});
+
+test('health handles live empty agent sections and null service percentages', async () => {
+  const raw = await readJson('health');
+  raw.decisions = null;
+  raw.paths = [];
+  raw.changeReasons = [];
+  raw.agentNote = 'No agent decisions recorded yet';
+  raw.service[0].valuePct = null;
+  raw.service[0].note = 'No data from source yet';
+  const h = deriveHealth(raw);
+  assert.deepEqual(h.decisions, []);
+  assert.deepEqual(h.paths, []);
+  assert.deepEqual(h.reasons, []);
+  assert.equal(h.service[0].v, '—');
+  assert.equal(h.service[0].tone, 'muted');
+  assert.equal(h.service[0].s, 'No data from source yet');
+  assert.equal(h.agentNote, 'No agent decisions recorded yet');
 });

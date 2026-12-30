@@ -1,0 +1,21 @@
+# Databricks App settings (used only when deployed; local runs read .env instead).
+command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+env:
+  # General SQL Warehouse Cluster
+  - name: DATABRICKS_WAREHOUSE_ID
+    value: "9287b2626fc9317d"
+  - name: SILVER_SCHEMA
+    value: "modedw_prod.silver"
+  - name: SERVING_SCHEMA
+    value: "agentic_freight_dev.serving"
+  - name: DEFAULT_CUSTOMER_ID
+    value: "62080"
+  - name: DEFAULT_CREATED_FROM
+    value: "2026-04-01"
+  # Run every query as the signed-in viewer (app user authorization, scope "sql"): the app needs no data grants
+  # of its own and each person only sees what their own Databricks access allows.
+  - name: USE_USER_TOKEN
+    value: "true"
+  # Screens and API share one address, so no other origin needs CORS
+  - name: CORS_ORIGINS
+    value: ""

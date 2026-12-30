@@ -73,7 +73,7 @@ export function AppProvider({ children, dao: injected }) {
 
   const createLoad = useCallback(async (request) => {
     const made = await dao.createLoad(request);
-    commit([...latest.current, made]);
+    commit([made, ...latest.current]);
     return made;
   }, [dao, commit]);
 

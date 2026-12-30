@@ -7,7 +7,7 @@ import CreateLoadModal from './components/CreateLoadModal.jsx';
 import { Pill } from './components/ui.jsx';
 
 export default function App() {
-  const { boot, loads, saveError, deleteLoad } = useApp();
+  const { boot, loads, saveError } = useApp();
   const [view, setView] = useState('loads');
   const [tab, setTab] = useState('status');
   const [sel, setSel] = useState('');
@@ -18,14 +18,6 @@ export default function App() {
   if (boot.status === 'error') return <div className="page"><div className="err">Could not load the data: {boot.error}</div><div className="muted">Check VITE_DATA_SOURCE and VITE_API_BASE_URL in .env.local.</div></div>;
   const selectedId = sel || loads[0]?.id || '';
   const open = (id) => { setSel(id); setGate(0); setTab('live'); };
-  const startOver = async (id) => {
-    await deleteLoad(id);
-    setSel('');
-    setGate(0);
-    setView('loads');
-    setTab('status');
-    setModal(true);
-  };
 
   return (
     <div className="app">
@@ -42,11 +34,6 @@ export default function App() {
             <button className={`vw ${view === 'loads' ? 'on' : ''}`} aria-pressed={view === 'loads'} onClick={() => setView('loads')}>Loads</button>
             <button className={`vw ${view === 'health' ? 'on' : ''}`} aria-pressed={view === 'health'} onClick={() => setView('health')}>Health</button>
           </div>
-          <div className="hdr-meta">
-            <span>Phase 1</span>
-            <span className="hdr-meta-divider" />
-            <span>Sample data</span>
-          </div>
         </div>
         <button className="newbtn newbtn-top" onClick={() => setModal(true)}>+ Create load</button>
       </header>
@@ -58,7 +45,7 @@ export default function App() {
             <button role="tab" className={`tab ${tab === 'status' ? 'on' : ''}`} aria-selected={tab === 'status'} onClick={() => setTab('status')}>Loads Status <Pill tone="info">{loads.length}</Pill></button>
             <button role="tab" className={`tab ${tab === 'live' ? 'on' : ''}`} aria-selected={tab === 'live'} onClick={() => setTab('live')}><span className="livedot" />In-progress load <span className="pill t-ink">{selectedId}</span></button>
           </div>
-          {tab === 'status' ? <LoadsStatus selectedId={selectedId} onOpen={open} /> : <Journey selectedId={selectedId} gate={gate} onSelect={setSel} onGate={setGate} onStartOver={startOver} />}
+          {tab === 'status' ? <LoadsStatus selectedId={selectedId} onOpen={open} /> : <Journey selectedId={selectedId} gate={gate} onSelect={setSel} onGate={setGate} />}
         </>
       )}
       {view === 'health' && <Health />}

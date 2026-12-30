@@ -1,6 +1,8 @@
 // Small formatting helpers. No business rules in here.
 
-export const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
+const finite = (n) => n !== null && n !== undefined && String(n).trim() !== '' && Number.isFinite(Number(n));
+
+export const money = (n) => (finite(n) ? '$' + Math.round(Number(n)).toLocaleString('en-US') : '—');
 
 export const title = (x) =>
   String(x || '')
@@ -37,4 +39,4 @@ export function duration(minutes) {
 export const fill = (template, vars) =>
   String(template).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 
-export const pct1 = (n) => n.toFixed(1) + '%';
+export const pct1 = (n) => (finite(n) ? Number(n).toFixed(1) + '%' : '—');

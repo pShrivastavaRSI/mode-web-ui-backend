@@ -134,7 +134,8 @@ export function buildLoadFromInput(input, { id, rateType, rules, recommendations
     reordered: false,
     tnxPosted: false,
     carriers: recommendations.map((r) => ({
-      name: r.name, channel: r.channel, contact: r.contact, counterBase: Math.round((price * r.counterFactor) / step) * step,
+      name: r.name, channel: r.channel, contact: r.contact,
+      counterBase: Number.isFinite(r.counterFactor) ? Math.round((price * r.counterFactor) / step) * step : 0,
       note: r.note, status: 'waiting', price: 0, counterValue: 0, rounds: 0, draftKind: 'offer', messageText: '',
       replyText: '', ourCounter: 0, revisedPrice: 0, offeredAt: null, skipMinutes: 0,
     })),

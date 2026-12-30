@@ -1,0 +1,24 @@
+{
+  "_comment": "Display labels and placeholder values the load list needs until the agents and GET /rules supply them. The numbers under workflowDefaults and assumedSpeedMph are placeholders copied from the dashboard's rules.json, not MODE rules: replace them with the rule book values from the agent team.",
+  "assumedSpeedMph": 50,
+  "equipmentLabels": {
+    "DV": "dry van",
+    "V": "dry van",
+    "R": "reefer",
+    "VR": "van or reefer",
+    "F": "flatbed",
+    "FD": "flatbed"
+  },
+  "workflowDefaults": {
+    "minMarginPct": 5,
+    "freezeHours": 2,
+    "customerReplyWindowHours": 2,
+    "extendWaitHours": 1
+  },
+  "healthTargetsPct": {
+    "_comment": "Placeholders copied from the dashboard's sample health.json, not MODE targets: the agent team owns these.",
+    "tenderReply": 95,
+    "onTimePickup": 95,
+    "onTimeDelivery": 95
+  }
+}

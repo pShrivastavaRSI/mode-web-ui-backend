@@ -1,69 +1,104 @@
 # MODE load journey (React)
 
 The three-gate load journey (Order intake, Pricing, Carrier offers), plus Loads Status, Create load and Health.
-**No data is typed into the screens' code.** Everything comes from JSON files through a small data layer (a DAO),
-so moving to a real API later means changing one setting, not the screens.
-
-Phase 1 is read-only: nothing is sent to Haleon or a carrier. Numbers are sample values.
+Everything on the frontend still runs through the DAO layer, so the app can switch between static JSON and live Databricks-backed reads without changing the screens.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173, reads public/data/*.json
-npm test             # 20 tests: business rules, both data adapters, mock API
-npm run build        # production build into dist/
+npm run dev
+npm test
+npm run build
 ```
 
 ## Where things live
 
 | Folder | What it is | Knows about React? |
 |---|---|---|
-| `public/data/*.json` | All data: rules, message templates, loads, carriers, health, the create-load sample | no |
-| `src/dao/` | The data layer. One interface, two adapters (JSON files, HTTP API) | no |
-| `src/domain/` | Business rules as plain functions (walk-away, spot rate, every dispatcher action, validation) | no |
-| `src/hooks/AppContext.jsx` | The only place React calls the DAO. Loads data, applies an action, then saves | yes |
-| `src/components/` | Screens. They show what `buildJourneyView()` returns and call actions | yes |
+| `public/data/*.json` | Static rules, templates, sample loads, create-load sample, carrier recommendations, health | no |
+| `src/dao/` | Data access layer: JSON mode, HTTP mode, hybrid mode | no |
+| `src/domain/` | Business rules and view-model helpers | no |
+| `src/hooks/AppContext.jsx` | Where React loads data and saves in-memory edits | yes |
+| `src/components/` | UI screens and controls | yes |
+| `api/` | Local FastAPI backend copied from the Databricks app | no |
 
-Because `domain` and `dao` have no React in them, they are tested with plain `node --test`.
+## Data-source modes
 
-## Connecting the real API
+- `json`: everything comes from `public/data/*.json`
+- `hybrid`: live `loads`, `create-load-sample`, `carrier-recommendations`, and `health` come from the API; `rules` and `templates` stay on static JSON; saves stay in browser memory
+- `http`: full API mode for when save endpoints exist later
 
-1. Copy `.env.example` to `.env.local`.
-2. Set `VITE_DATA_SOURCE=http` and `VITE_API_BASE_URL=https://your-service`.
-3. Authentication: add headers in `src/dao/index.js` (`getHeaders: () => ({ Authorization: 'Bearer …' })`).
+## Live data (local)
 
-Try it before the real service exists: `npm run mock-api` (port 8787) serves the same JSON through the same endpoints.
+1. Copy the frontend env file:
 
-### Endpoints the service needs (details in `src/dao/contracts.js`)
+```bash
+copy .env.example .env.local
+```
 
-| Call | Returns |
-|---|---|
-| `GET /rules`, `/templates`, `/health`, `/create-load-sample` | the matching JSON file's shape |
-| `GET /loads` | `{ "loads": [Load] }` |
-| `GET /loads/{id}` , `PUT /loads/{id}` | one Load (PUT saves the whole load) |
-| `POST /loads` with `{ "input": CreateLoadInput, "rateType": "Contract" or "Spot" }` | `201` Load, or `422` `{ "checks": [...] }` |
-| `POST /loads/{id}/reset` | the Load as first created (demo only) |
+2. Install and log in to the Databricks CLI with your own profile:
 
-Create-load input (snake_case, as supplied):
-`customer_id, src, dest, pickup_time, delivery_time, weight, price, equipment_group, pickup_facility_id, delivery_facility_id, tender_accepted_utc, stop_count, load_method, as_of_ts, mode`.
-`rateType` is **not** in that payload; the form asks for it.
+```bash
+pip install databricks-cli
+# or use the newer CLI: https://docs.databricks.com/dev-tools/cli/
+databricks auth login --host https://<mode-workspace-url> --profile modeglobal
+```
 
-## Load field names (changed from the first prototype)
+3. Start the local API:
 
-`acc` -> `customerConfirm.status` (`not_sent, waiting, confirmed, declined, follow_up`) · `dhlWin` -> `customerConfirm.windowHours` · `dhlAt` -> `sentAt` · `skip` -> `skipMinutes` ·
-`basis` -> `rateType` · `cr` -> `contractRate` · `market` -> `marketRate` · `open` -> `openingOffer` · `margin` -> `minMarginPct` · `conv` -> `convertedToSpot` · `prevRate` -> `previousRate` · `why` -> `spotReason` ·
-`ap` -> `approvals` · `freeze` -> `freezeHours` · `tnx` -> `tnxPosted` · `log` -> `history` · `pick/del` -> `pickup/delivery` · `notice` -> `noticeLabel` · `miles` -> `distanceNote` · `via` -> `channel`.
-Carrier: `counter` -> `counterBase` · `cv` -> `counterValue` · `st` -> `status` · `txt` -> `messageText` · `ctxt` -> `replyText` · `mc` -> `ourCounter` · `rv` -> `revisedPrice` · `at` -> `offeredAt` · `rev/rc` -> `draftKind`.
+```bash
+cd api
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+uvicorn app.main:app --port 8787 --reload
+```
 
-## Sample values to confirm with MODE (all in `public/data/rules.json`)
+`api/.env.example` is set up for local development:
+- deployed Databricks app: `USE_USER_TOKEN=true` and the Databricks proxy forwards the signed-in user's token
+- local development: `USE_USER_TOKEN=false` and `app/db.py` uses your Databricks CLI login profile (`WorkspaceClient(profile=DATABRICKS_PROFILE)`)
 
-- Does Haleon really need to confirm before carriers are offered? The project documents show tenders arriving by EDI and being accepted by MODE with a 90-minute reply target, so the real first step may be "accept the tender". Also `tender_accepted_utc` is 3 seconds before `as_of_ts`: what does Gate 1 approve?
-- Who sets the spot price and the 10% markup? Reply window (2 h), freeze (2 h), counter-round limits are placeholders.
-- The carrier list is sample; the Coverage agent would supply the real one.
-- Distance is not in the create-load input.
+4. Check the backend:
 
-## How this was verified
+- `http://localhost:8787/api-health`
+- `http://localhost:8787/docs`
+- `http://localhost:8787/loads?limit=5`
 
-The domain, both adapters and the mock API are covered by `npm test`.
-Run `npm install && npm run dev` to confirm locally.
+5. Start the frontend in another terminal:
+
+```bash
+cd ..
+npm run dev
+```
+
+With `VITE_DATA_SOURCE=hybrid` and `VITE_API_BASE_URL=` in `.env.local`, Vite proxies these API paths to the local FastAPI server:
+- `/loads`
+- `/create-load-sample`
+- `/carrier-recommendations`
+- `/health`
+- `/api-health`
+
+`/data/*` is not proxied. Rules and templates still come from Vite's static files.
+
+## API notes
+
+Backend endpoints available today:
+- `GET /loads`
+- `GET /create-load-sample`
+- `GET /carrier-recommendations`
+- `GET /health`
+- `GET /api-health`
+
+Not implemented yet:
+- `GET /rules`
+- `GET /templates`
+- save endpoints for loads (`POST`, `PUT`, `DELETE`, reset persistence)
+
+## Later: deploy
+
+For a later Databricks app deployment:
+1. build the frontend with `VITE_DATA_SOURCE=hybrid` and `VITE_API_BASE_URL=`
+2. copy `dist/` into `api/static/`
+3. deploy the `api/` folder as the Databricks App

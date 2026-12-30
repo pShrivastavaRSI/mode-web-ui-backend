@@ -75,12 +75,18 @@
  * @typedef {Object} Health     see public/data/health.json
  */
 
-/** Paths the HTTP adapter calls, relative to VITE_API_BASE_URL. Rename them here if your service differs. */
+/**
+ * Backend today: /loads, /create-load-sample, /carrier-recommendations, /health, /api-health.
+ * Still missing from the backend: /rules, /templates, and all save endpoints (create/save/reset/delete loads).
+ *
+ * Paths the HTTP adapter calls, relative to VITE_API_BASE_URL. Rename them here if your service differs.
+ */
 export const ENDPOINTS = {
   rules: { method: 'GET', path: '/rules' },
   templates: { method: 'GET', path: '/templates' },
   health: { method: 'GET', path: '/health' },
   createLoadSample: { method: 'GET', path: '/create-load-sample' },
+  carrierRecommendations: { method: 'GET', path: '/carrier-recommendations', query: 'src, dest, customer_id, max_carriers' },
   listLoads: { method: 'GET', path: '/loads', response: '{ loads: Load[] }' },
   getLoad: { method: 'GET', path: '/loads/{id}', response: 'Load' },
   createLoad: { method: 'POST', path: '/loads', body: '{ input, rateType }', response: 'Load (201) | 422 { checks }' },

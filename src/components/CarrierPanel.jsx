@@ -11,18 +11,26 @@ export default function CarrierPanel({ L, v, run, onGate }) {
       <div className="note">{k.ladderNote}</div>
       <div>
         <div className="cap">RECOMMENDED CARRIER ORDER (AGENT'S SUGGESTION)</div>
-        {k.ladder.map((c) => (
-          <div className="row" key={c.name} style={{ justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px dashed var(--line)' }}>
-            <div><b>{c.n}. {c.name}</b> <span className="muted" style={{ fontSize: 13 }}>| {c.channel} to {c.contact}</span><div className="muted" style={{ fontSize: 13 }}>{c.note}</div></div>
-            <div className="row" style={{ gap: 6 }}>
-              <Pill tone={c.tone}>{c.label}</Pill>
-              {c.canMove && (<>
-                <button className="btn" style={{ minWidth: 44, padding: '6px 10px' }} aria-label={`Move ${c.name} up`} disabled={c.upOff} onClick={() => run((X) => A.moveCarrier(X, c.index, -1))}>↑</button>
-                <button className="btn" style={{ minWidth: 44, padding: '6px 10px' }} aria-label={`Move ${c.name} down`} disabled={c.downOff} onClick={() => run((X) => A.moveCarrier(X, c.index, 1))}>↓</button>
-              </>)}
+        <div className="carrier-list">
+          {k.ladder.map((c) => (
+            <div className="carrier-row" key={c.name}>
+              <div className="carrier-main">
+                <div className="carrier-title">
+                  <b>{c.n}. {c.name}</b>
+                  <span className="carrier-meta">{c.channel} to {c.contact}</span>
+                </div>
+                <div className="carrier-note">{c.note}</div>
+              </div>
+              <div className="carrier-actions">
+                <Pill tone={c.tone}>{c.label}</Pill>
+                {c.canMove && (<>
+                  <button className="btn carrier-move-btn" aria-label={`Move ${c.name} up`} disabled={c.upOff} onClick={() => run((X) => A.moveCarrier(X, c.index, -1))}>↑</button>
+                  <button className="btn carrier-move-btn" aria-label={`Move ${c.name} down`} disabled={c.downOff} onClick={() => run((X) => A.moveCarrier(X, c.index, 1))}>↓</button>
+                </>)}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
         <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>Reasons are sample text. Use the arrows to change the order. Carriers already contacted stay where they are.</div>
       </div>
 
